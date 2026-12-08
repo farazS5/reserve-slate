@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:18.7-trixie
+    environment:
+      POSTGRES_DB: reserve_slate
+      POSTGRES_USER: reserve_slate
+      POSTGRES_PASSWORD: "${RESERVE_SLATE_DB_PASSWORD:?Set RESERVE_SLATE_DB_PASSWORD in .env}"
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "reserve_slate", "-d", "reserve_slate"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  postgres_data:
