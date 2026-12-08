@@ -18,4 +18,18 @@ class ReserveSlateApplicationTests {
 
         assertThat(version).startsWith("PostgreSQL 18.");
     }
+
+    @Test
+    void createsBookableResourceTable(@Autowired JdbcClient jdbc) {
+        var columns = jdbc.sql("""
+                SELECT column_name
+                FROM information_schema.columns
+                WHERE table_schema = 'public'
+                AND table_name = 'bookable_resource'
+                """)
+                .query(String.class)
+                .list();
+
+        assertThat(columns).contains("resource_key", "display_name");
+    }
 }
