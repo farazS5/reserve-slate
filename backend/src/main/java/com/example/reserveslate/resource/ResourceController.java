@@ -21,6 +21,7 @@ public class ResourceController {
         return jdbc.sql("""
                 SELECT resource_key, display_name
                 FROM bookable_resource
+                WHERE listed
                 ORDER BY resource_key
                 """)
                 .query(ResourceSummary.class)
