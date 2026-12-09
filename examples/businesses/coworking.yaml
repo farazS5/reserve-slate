@@ -2,3 +2,8 @@ reserve-slate:
   business:
     display-name: Cedar Quay Coworking
     time-zone: America/Toronto
+    resources:
+      - resource-key: cedar-room
+        display-name: Cedar Room
+      - resource-key: maple-room
+        display-name: Maple Room

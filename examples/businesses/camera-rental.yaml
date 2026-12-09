@@ -2,3 +2,8 @@ reserve-slate:
   business:
     display-name: Harborlight Camera Rental
     time-zone: America/Vancouver
+    resources:
+      - resource-key: mirrorless-kit
+        display-name: Mirrorless Camera Kit
+      - resource-key: cinema-kit
+        display-name: Cinema Camera Kit
