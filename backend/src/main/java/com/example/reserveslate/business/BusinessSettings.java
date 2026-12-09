@@ -11,12 +11,14 @@ import org.springframework.util.Assert;
 public record BusinessSettings(
         String displayName,
         ZoneId timeZone,
-        List<ResourceDefinition> resources) {
+        List<ResourceDefinition> resources,
+        List<WeeklyOpening> weeklyHours) {
 
     public BusinessSettings {
         Assert.hasText(displayName, "Set reserve-slate.business.display-name");
         Assert.notNull(timeZone, "Set reserve-slate.business.time-zone");
         displayName = displayName.strip();
+        weeklyHours = weeklyHours == null ? List.of() : List.copyOf(weeklyHours);
 
         resources = resources == null ? List.of() : List.copyOf(resources);
         var seenKeys = new HashSet<String>();

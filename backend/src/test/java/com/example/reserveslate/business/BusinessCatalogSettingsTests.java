@@ -1,5 +1,10 @@
 package com.example.reserveslate.business;
 
+import java.time.DayOfWeek;
+import java.time.LocalTime;
+import java.util.EnumSet;
+import java.util.Set;
+
 import com.example.reserveslate.business.BusinessSettings.ResourceDefinition;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -57,6 +62,58 @@ class BusinessCatalogSettingsTests {
                     assertThat(context).hasNotFailed();
                     var settings = context.getBean(BusinessSettings.class);
                     assertThat(settings.resources()).containsExactlyInAnyOrder(expected);
+                });
+    }
+
+    @Test
+    void coworkingLoadsWeekdayHoursInToronto() {
+        assertHours("coworking.yaml", "America/Toronto",
+                new WeeklyOpening(
+                        EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.FRIDAY),
+                        LocalTime.of(8, 10), LocalTime.of(18, 0), false));
+    }
+
+    @Test
+    void cameraRentalLoadsAShorterSaturdayInVancouver() {
+        assertHours("camera-rental.yaml", "America/Vancouver",
+                new WeeklyOpening(
+                        EnumSet.range(DayOfWeek.TUESDAY, DayOfWeek.FRIDAY),
+                        LocalTime.of(10, 0), LocalTime.of(18, 0), false),
+                new WeeklyOpening(
+                        Set.of(DayOfWeek.SATURDAY),
+                        LocalTime.of(10, 0), LocalTime.of(14, 0), false));
+    }
+
+    @Test
+    void anEarlierClosingTimeRequiresAnExplicitOvernightOpening() {
+        var friday = runner.withPropertyValues(
+                "reserve-slate.business.weekly-hours[0].days[0]=FRIDAY",
+                "reserve-slate.business.weekly-hours[0].opens-at=22:00",
+                "reserve-slate.business.weekly-hours[0].closes-at=02:00");
+
+        friday.run(context -> {
+            assertThat(context).hasFailed();
+            assertThat(context.getStartupFailure()).hasRootCauseMessage(
+                    "closes-at must be later than opens-at for a same-day opening");
+        });
+
+        friday.withPropertyValues(
+                "reserve-slate.business.weekly-hours[0].closes-next-day=true")
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    var hours = context.getBean(BusinessSettings.class).weeklyHours();
+                    assertThat(hours.getFirst().closesNextDay()).isTrue();
+                });
+    }
+
+    private void assertHours(String filename, String zone, WeeklyOpening... expected) {
+        runner.withPropertyValues(
+                "spring.config.additional-location=file:../examples/businesses/" + filename)
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    var settings = context.getBean(BusinessSettings.class);
+                    assertThat(settings.timeZone().getId()).isEqualTo(zone);
+                    assertThat(settings.weeklyHours()).containsExactlyInAnyOrder(expected);
                 });
     }
 }

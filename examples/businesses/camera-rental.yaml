@@ -7,3 +7,10 @@ reserve-slate:
         display-name: Mirrorless Camera Kit
       - resource-key: cinema-kit
         display-name: Cinema Camera Kit
+    weekly-hours:
+      - days: [TUESDAY, WEDNESDAY, THURSDAY, FRIDAY]
+        opens-at: "10:00"
+        closes-at: "18:00"
+      - days: [SATURDAY]
+        opens-at: "10:00"
+        closes-at: "14:00"
