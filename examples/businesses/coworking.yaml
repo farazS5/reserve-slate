@@ -7,3 +7,7 @@ reserve-slate:
         display-name: Cedar Room
       - resource-key: maple-room
         display-name: Maple Room
+    weekly-hours:
+      - days: [MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY]
+        opens-at: "08:10"
+        closes-at: "18:00"
