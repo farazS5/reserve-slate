@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 public record OpeningWindow(Instant opensAt, Instant closesAt) {
@@ -17,12 +18,37 @@ public record OpeningWindow(Instant opensAt, Instant closesAt) {
         }
     }
 
+    private static List<OpeningWindow> merge(List<OpeningWindow> windows) {
+        var sorted = windows.stream()
+                .sorted(Comparator.comparing(OpeningWindow::opensAt))
+                .toList();
+        var periods = new ArrayList<OpeningWindow>();
+        for (var window : sorted) {
+            if (periods.isEmpty() || window.opensAt().isAfter(periods.getLast().closesAt())) {
+                periods.add(window);
+            } else if (window.closesAt().isAfter(periods.getLast().closesAt())) {
+                var previous = periods.removeLast();
+                periods.add(new OpeningWindow(previous.opensAt(), window.closesAt()));
+            }
+        }
+        return periods;
+    }
+
     public List<OffsetDateTime> candidateStarts(
             LocalDate date, ZoneId businessZone, int lengthMinutes) {
+        return candidateStartsIn(List.of(this), date, businessZone, lengthMinutes);
+    }
+
+    static List<OffsetDateTime> candidateStartsIn(
+            List<OpeningWindow> windows, LocalDate date, ZoneId businessZone, int lengthMinutes) {
         if (lengthMinutes < 30 || lengthMinutes > 120 || lengthMinutes % GRID_MINUTES != 0) {
             throw new IllegalArgumentException("Choose 30 to 120 minutes in 15-minute steps");
         }
 
+        if (windows.isEmpty()) {
+            return List.of();
+        }
+        var periods = merge(windows);
         var length = Duration.ofMinutes(lengthMinutes);
         var midnight = date.atStartOfDay();
         var rules = businessZone.getRules();
@@ -33,7 +59,9 @@ public record OpeningWindow(Instant opensAt, Instant closesAt) {
             for (var offset : rules.getValidOffsets(localStart)) {
                 var candidate = localStart.atOffset(offset);
                 var start = candidate.toInstant();
-                if (!start.isBefore(opensAt) && !start.plus(length).isAfter(closesAt)) {
+                var end = start.plus(length);
+                if (periods.stream().anyMatch(period ->
+                        !start.isBefore(period.opensAt()) && !end.isAfter(period.closesAt()))) {
                     starts.add(candidate);
                 }
             }
