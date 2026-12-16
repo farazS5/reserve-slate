@@ -1,6 +1,7 @@
 package com.example.reserveslate.availability;
 
 import java.time.DayOfWeek;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
@@ -92,6 +93,46 @@ class WeeklyScheduleTests {
         assertThat(WeeklySchedule.candidateStarts(settings, JANUARY_6, 30)).isEmpty();
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> WeeklySchedule.candidateStarts(settings, JANUARY_6, 46));
+    }
+
+    @Test
+    void aStartExpiresImmediatelyAfterItsScheduledInstant() {
+        var settings = business(TORONTO, rule(MONDAY, "09:00", "10:00", false));
+        var now = Instant.parse("2025-01-06T14:15:00Z");
+
+        assertThat(WeeklySchedule.upcomingStarts(settings, JANUARY_6, 30, now))
+                .containsExactly(parse("2025-01-06T09:15-05:00"), parse("2025-01-06T09:30-05:00"));
+        assertThat(WeeklySchedule.upcomingStarts(settings, JANUARY_6, 30, now.plusNanos(1)))
+                .containsExactly(parse("2025-01-06T09:30-05:00"));
+    }
+
+    @Test
+    void aPastBusinessDateHasNoUpcomingStarts() {
+        var settings = business(TORONTO, rule(MONDAY, "09:00", "10:00", false));
+        var now = Instant.parse("2025-01-07T14:00:00Z");
+
+        assertThat(WeeklySchedule.upcomingStarts(settings, JANUARY_6, 30, now)).isEmpty();
+    }
+
+    @Test
+    void vancouverCanStillHaveEveningStartsWhenUtcIsAlreadyTomorrow() {
+        var settings = business(ZoneId.of("America/Vancouver"),
+                rule(MONDAY, "17:30", "18:30", false));
+        var now = Instant.parse("2025-01-07T01:15:00Z");
+
+        assertThat(WeeklySchedule.upcomingStarts(settings, JANUARY_6, 30, now))
+                .containsExactly(parse("2025-01-06T17:30-08:00"), parse("2025-01-06T17:45-08:00"),
+                        parse("2025-01-06T18:00-08:00"));
+    }
+
+    @Test
+    void theSecondOccurrenceOfARepeatedTimeCanStillBeUpcoming() {
+        var sunday = LocalDate.of(2025, 11, 2);
+        var settings = business(TORONTO, rule(SUNDAY, "01:15", "01:45", false));
+        var now = Instant.parse("2025-11-02T05:30:00Z");
+
+        assertThat(WeeklySchedule.upcomingStarts(settings, sunday, 30, now))
+                .containsExactly(parse("2025-11-02T01:15-05:00"));
     }
 
     private static BusinessSettings business(ZoneId zone, WeeklyOpening... rules) {
