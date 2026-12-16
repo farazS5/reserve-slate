@@ -1,5 +1,6 @@
 package com.example.reserveslate.availability;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -11,6 +12,13 @@ import static java.time.temporal.TemporalAdjusters.previousOrSame;
 
 public final class WeeklySchedule {
     private WeeklySchedule() {
+    }
+
+    public static List<OffsetDateTime> upcomingStarts(
+            BusinessSettings business, LocalDate date, int lengthMinutes, Instant now) {
+        return candidateStarts(business, date, lengthMinutes).stream()
+                .filter(start -> !start.toInstant().isBefore(now))
+                .toList();
     }
 
     public static List<OffsetDateTime> candidateStarts(
