@@ -39,9 +39,13 @@ public record OpeningWindow(Instant opensAt, Instant closesAt) {
         return candidateStartsIn(List.of(this), date, businessZone, lengthMinutes);
     }
 
+    static boolean supportsLength(int lengthMinutes) {
+        return lengthMinutes >= 30 && lengthMinutes <= 120 && lengthMinutes % GRID_MINUTES == 0;
+    }
+
     static List<OffsetDateTime> candidateStartsIn(
             List<OpeningWindow> windows, LocalDate date, ZoneId businessZone, int lengthMinutes) {
-        if (lengthMinutes < 30 || lengthMinutes > 120 || lengthMinutes % GRID_MINUTES != 0) {
+        if (!supportsLength(lengthMinutes)) {
             throw new IllegalArgumentException("Choose 30 to 120 minutes in 15-minute steps");
         }
 
